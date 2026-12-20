@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101827">
+<meta name="description" content="داشبورد موبایلی تحلیل تکنیکال رمزارزها">
+<link rel="manifest" href="manifest.json">
+<title>Crypto Signal Desk</title>
+<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#121d2e;--muted:#9aabc1;--line:#25354b;--green:#20c997;--red:#ff667a;--blue:#69a7ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#edf4ff;font-family:Tahoma,Arial,sans-serif}
+header{padding:18px 16px 12px;background:#101827;position:sticky;top:0;z-index:5;border-bottom:1px solid var(--line)}
+h1{font-size:20px;margin:0 0 5px}small,.muted{color:var(--muted)}
+main{max-width:980px;margin:auto;padding:12px;display:grid;gap:12px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:13px;min-width:0}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+label{font-size:12px;color:var(--muted);display:block;margin-bottom:5px}
+select,button{width:100%;padding:11px;border-radius:10px;border:1px solid #34465f;background:#18263a;color:#fff;font-size:14px}
+button{background:#1d5ca8;border:0;font-weight:bold;cursor:pointer}.toggle{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);margin-top:10px}
+.metrics{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.metric{background:#0d1726;border-radius:11px;padding:10px}.metric b{display:block;font-size:17px;margin-top:5px;direction:ltr;text-align:right}
+.metric span{font-size:11px;color:var(--muted)}
+.signal{font-weight:bold;font-size:18px}.buy{color:var(--green)}.sell{color:var(--red)}.wait{color:#ffd166}
+#chart{height:360px;width:100%;direction:ltr}.subchart{height:150px;width:100%;direction:ltr}
+ul{padding-right:20px;margin:8px 0}li{margin:7px 0;line-height:1.6;font-size:13px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}.pill{border-radius:30px;padding:5px 9px;background:#203149;font-size:11px;color:var(--muted)}
+.note{font-size:12px;color:var(--muted);line-height:1.8}
+footer{text-align:center;padding:8px 12px 24px;color:var(--muted);font-size:11px}
+@media(min-width:760px){main{grid-template-columns:1fr 1fr}.wide{grid-column:1/-1}.metrics{grid-template-columns:repeat(4,1fr)}#chart{height:460px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="row"><div><h1>📈 Crypto Signal Desk</h1><small>تحلیل تکنیکال موبایلی · بدون معامله خودکار</small></div><span class="pill" id="status">در حال اتصال…</span></div>
+</header>
+<main>
+<section class="panel">
+  <div class="controls">
+    <div><label for="symbol">جفت‌ارز</label><select id="symbol"><option>BTCUSDT</option><option>ETHUSDT</option><option>SOLUSDT</option><option>BNBUSDT</option><option>XRPUSDT</option><option>DOGEUSDT</option><option>ADAUSDT</option><option>LINKUSDT</option></select></div>
+    <div><label for="interval">تایم‌فریم</label><select id="interval"><option>1m</option><option>5m</option><option selected>15m</option><option>1h</option><option>4h</option><option>1d</option></select></div>
+  </div>
+  <div class="toggle"><input id="auto" type="checkbox" checked><label for="auto" style="margin:0">به‌روزرسانی خودکار هر ۱۰ ثانیه</label></div>
+  <button id="refresh" style="margin-top:10px">دریافت اطلاعات جدید</button>
+</section>
+<section class="panel">
+  <div class="row"><b>وضعیت بازار</b><span class="pill" id="updated">—</span></div>
+  <div class="metrics" style="margin-top:10px">
+    <div class="metric"><span>آخرین قیمت (USDT)</span><b id="price">—</b></div>
+    <div class="metric"><span>سیگنال الگوریتم</span><b id="signal" class="signal">—</b></div>
+    <div class="metric"><span>امتیاز جهت‌دار</span><b id="score">—</b></div>
+    <div class="metric"><span>RSI (14)</span><b id="rsi">—</b></div>
+  </div>
+</section>
+<section class="panel wide">
+  <div class="row"><b>نمودار قیمت و اندیکاتورها</b><span class="pill">کندل + EMA + Bollinger</span></div>
+  <div id="chart"></div>
+  <div class="note">نمودار با داده‌های عمومی Binance به‌روزرسانی می‌شود. آخرین کندل ممکن است هنوز بسته نشده باشد.</div>
+</section>
+<section class="panel">
+  <div class="row"><b>RSI</b><span class="pill">دوره ۱۴</span></div><div id="rsiChart" class="subchart"></div>
+</section>
+<section class="panel">
+  <div class="row"><b>MACD</b><span class="pill">۱۲، ۲۶، ۹</span></div><div id="macdChart" class="subchart"></div>
+</section>
+<section class="panel">
+  <b>راهنمای تحلیلی</b><div id="direction" style="margin-top:9px">در انتظار داده…</div><ul id="reasons"></ul>
+  <div class="note" id="scenario"></div>
+</section>
+<section class="panel">
+  <b>مقادیر اندیکاتورها</b>
+  <ul id="values"></ul>
+</section>
+<section class="panel wide">
+  <b>هشدار و محدودیت‌ها</b>
+  <p class="note">این برنامه ابزار آموزشی و تحلیلی است، نه مشاوره مالی. خروجی BUY/SELL احتمال آماری موفقیت نیست و تضمین سود ندارد. پیش از هر تصمیم، کندل بسته‌شده، چند تایم‌فریم، کارمزد، لغزش قیمت و مدیریت ریسک را بررسی کن. فعلاً سیگنال‌ها با قواعد تکنیکال ساده ساخته می‌شوند و مدل یادگیری ماشین یا بک‌تست معتبر در این نسخه وجود ندارد.</p>
+</section>
+</main>
+<footer>Crypto Signal Desk · Mobile v3 · داده عمومی Binance</footer>
+<script>
+const $=id=>document.getElementById(id);
+let chart, candleSeries, ema20Series, ema50Series, bbUpperSeries, bbLowerSeries, rsiChart, rsiSeries, macdChart, macdLine, macdSignal, macdHist;
+let timer=null, busy=false;
+function initCharts(){
+ const common={layout:{background:{color:'#121d2e'},textColor:'#aebdd0'},grid:{vertLines:{color:'#1e2c40'},horzLines:{color:'#1e2c40'}},rightPriceScale:{borderColor:'#34465f'},timeScale:{borderColor:'#34465f',timeVisible:true,secondsVisible:false},crosshair:{mode:1}};
+ chart=LightweightCharts.createChart($('chart'),{...common,width:$('chart').clientWidth,height:$('chart').clientHeight});
+ candleSeries=chart.addCandlestickSeries({upColor:'#20c997',downColor:'#ff667a',borderUpColor:'#20c997',borderDownColor:'#ff667a',wickUpColor:'#20c997',wickDownColor:'#ff667a'});
+ ema20Series=chart.addLineSeries({color:'#69a7ff',lineWidth:2});ema50Series=chart.addLineSeries({color:'#ffbd69',lineWidth:2});
+ bbUpperSeries=chart.addLineSeries({color:'#9b8cff',lineWidth:1,lineStyle:2});bbLowerSeries=chart.addLineSeries({color:'#9b8cff',lineWidth:1,lineStyle:2});
+ rsiChart=LightweightCharts.createChart($('rsiChart'),{...common,width:$('rsiChart').clientWidth,height:150});
+ rsiSeries=rsiChart.addLineSeries({color:'#69a7ff',lineWidth:2});rsiSeries.createPriceLine({price:70,color:'#ff667a',lineStyle:2});rsiSeries.createPriceLine({price:30,color:'#20c997',lineStyle:2});
+ macdChart=LightweightCharts.createChart($('macdChart'),{...common,width:$('macdChart').clientWidth,height:150});
+ macdLine=macdChart.addLineSeries({color:'#69a7ff'});macdSignal=macdChart.addLineSeries({color:'#ffbd69'});macdHist=macdChart.addHistogramSeries({priceFormat:{type:'price',precision:5,minMove:0.00001}});
+}
+function ema(a,n){let out=Array(a.length).fill(null),k=2/(n+1),seed=0;for(let i=0;i<a.length;i++){if(i<n-1){seed+=a[i];continue}if(i===n-1){seed+=a[i];out[i]=seed/n}else out[i]=a[i]*k+out[i-1]*(1-k)}return out}
+function sma(a,n){return a.map((_,i)=>i<n-1?null:a.slice(i-n+1,i+1).reduce((x,y)=>x+y,0)/n)}
+function std(a,n,means){return a.map((_,i)=>{if(i<n-1)return null;let m=means[i];return Math.sqrt(a.slice(i-n+1,i+1).reduce((s,x)=>s+(x-m)**2,0)/n)})}
+function rsi(a,n=14){let out=Array(a.length).fill(null),g=0,l=0;for(let i=1;i<=n;i++){let d=a[i]-a[i-1];g+=Math.max(d,0);l+=Math.max(-d,0)}g/=n;l/=n;out[n]=l===0?100:100-100/(1+g/l);for(let i=n+1;i<a.length;i++){let d=a[i]-a[i-1];g=(g*(n-1)+Math.max(d,0))/n;l=(l*(n-1)+Math.max(-d,0))/n;out[i]=l===0?100:100-100/(1+g/l)}return out}
+function macd(a){let f=ema(a,12),s=ema(a,26),line=a.map((_,i)=>f[i]===null||s[i]===null?null:f[i]-s[i]);let valid=line.filter(x=>x!==null),sigValid=ema(valid,9),sig=Array(a.length).fill(null),j=0;for(let i=0;i<a.length;i++)if(line[i]!==null)sig[i]=sigValid[j++];return {line,sig,hist:line.map((x,i)=>x===null||sig[i]===null?null:x-sig[i])}}
+function clean(points){return points.filter(x=>x.value!==null&&Number.isFinite(x.value))}
+function fmt(x){return Number(x).toLocaleString('en-US',{maximumFractionDigits:6})}
+async function load(){
+ if(busy)return;busy=true;$('status').textContent='دریافت داده…';
+ try{
+  const sym=$('symbol').value, tf=$('interval').value;
+  const url=`https://api.binance.com/api/v3/klines?symbol=${sym}&interval=${tf}&limit=300`;
+  const res=await fetch(url);if(!res.ok)throw new Error('پاسخ Binance: '+res.status);
+  const rows=await res.json();
+  const t=rows.map(r=>({time:Math.floor(r[0]/1000),open:+r[1],high:+r[2],low:+r[3],close:+r[4],volume:+r[5]}));
+  const close=t.map(x=>x.close), e20=ema(close,20),e50=ema(close,50),mid=sma(close,20),sd=std(close,20,mid),upper=mid.map((x,i)=>x===null?null:x+2*sd[i]),lower=mid.map((x,i)=>x===null?null:x-2*sd[i]),rv=rsi(close),m=macd(close);
+  candleSeries.setData(t);ema20Series.setData(clean(t.map((x,i)=>({time:x.time,value:e20[i]}))));ema50Series.setData(clean(t.map((x,i)=>({time:x.time,value:e50[i]}))));
+  bbUpperSeries.setData(clean(t.map((x,i)=>({time:x.time,value:upper[i]}))));bbLowerSeries.setData(clean(t.map((x,i)=>({time:x.time,value:lower[i]}))));
+  rsiSeries.setData(clean(t.map((x,i)=>({time:x.time,value:rv[i]}))));
+  macdLine.setData(clean(t.map((x,i)=>({time:x.time,value:m.line[i]}))));macdSignal.setData(clean(t.map((x,i)=>({time:x.time,value:m.sig[i]}))));
+  macdHist.setData(clean(t.map((x,i)=>({time:x.time,value:m.hist[i],color:m.hist[i]>=0?'#20c997':'#ff667a'}))));
+  chart.timeScale().fitContent();rsiChart.timeScale().fitContent();macdChart.timeScale().fitContent();
+  const i=t.length-1, prev=i-1, price=close[i], score=(e20[i]>e50[i]?1:0)+(price>e20[i]?1:0)+(m.line[i]>m.sig[i]?1:0)+(rv[i]>50&&rv[i]<70?1:0)-(e20[i]<e50[i]?1:0)-(price<e20[i]?1:0)-(m.line[i]<m.sig[i]?1:0)-(rv[i]>30&&rv[i]<50?1:0);
+  let signal=score>=3?'BUY':score<=-3?'SELL':'WAIT',cls=signal==='BUY'?'buy':signal==='SELL'?'sell':'wait';
+  $('price').textContent=fmt(price);$('signal').textContent=signal;$('signal').className='signal '+cls;$('score').textContent=(score>0?'+':'')+score+' / 4';$('rsi').textContent=rv[i].toFixed(1);
+  $('direction').innerHTML=`<b class="${cls}">${signal==='BUY'?'تمایل صعودی':signal==='SELL'?'تمایل نزولی':'انتظار برای تأیید'}</b>`;
+  const reasons=[];
+  if(e20[i]>e50[i])reasons.push('EMA20 بالاتر از EMA50 است؛ ساختار روند متمایل به صعود است.');else reasons.push('EMA20 پایین‌تر از EMA50 است؛ ساختار روند متمایل به نزول است.');
+  if(price>e20[i])reasons.push('قیمت بالاتر از EMA20 قرار دارد.');else reasons.push('قیمت پایین‌تر از EMA20 قرار دارد.');
+  if(m.line[i]>m.sig[i])reasons.push('MACD بالاتر از خط سیگنال است.');else reasons.push('MACD پایین‌تر از خط سیگنال است.');
+  if(rv[i]>=70)reasons.push('هشدار: RSI بالای ۷۰؛ حرکت ممکن است بیش‌ازحد کشیده شده باشد.');
+  else if(rv[i]<=30)reasons.push('هشدار: RSI زیر ۳۰؛ فشار فروش بالاست و برگشت قطعی نیست.');
+  else reasons.push('RSI در محدوده '+rv[i].toFixed(1)+' قرار دارد.');
+  $('reasons').innerHTML=reasons.map(x=>'<li>'+x+'</li>').join('');
+  $('scenario').textContent=`سناریو: در تایم‌فریم ${tf} فعلاً ${signal==='BUY'?'نشانه‌های صعودی':signal==='SELL'?'نشانه‌های نزولی':'هم‌جهتی کافی ندارد'}. برای تأیید، منتظر بسته‌شدن کندل و بررسی تایم‌فریم بالاتر بمان. این خروجی پیش‌بینی قطعی یا احتمال آماری نیست.`;
+  $('values').innerHTML=[`EMA20: ${fmt(e20[i])}`,`EMA50: ${fmt(e50[i])}`,`Bollinger بالا: ${fmt(upper[i])}`,`Bollinger پایین: ${fmt(lower[i])}`,`MACD: ${fmt(m.line[i])}`,`MACD Signal: ${fmt(m.sig[i])}`,`حجم کندل: ${fmt(t[i].volume)}`].map(x=>'<li>'+x+'</li>').join('');
+  $('updated').textContent=new Date().toLocaleTimeString('fa-IR');$('status').textContent='متصل · Binance';
+ }catch(err){$('status').textContent='خطا در اتصال';$('direction').textContent=err.message;$('reasons').innerHTML='<li>اینترنت یا دسترسی به API عمومی Binance را بررسی کن.</li>';}
+ finally{busy=false}
+}
+function schedule(){if(timer)clearInterval(timer);if($('auto').checked)timer=setInterval(load,10000)}
+$('refresh').addEventListener('click',load);$('auto').addEventListener('change',schedule);
+$('symbol').addEventListener('change',load);$('interval').addEventListener('change',load);
+initCharts();load();schedule();
+window.addEventListener('resize',()=>{chart.applyOptions({width:$('chart').clientWidth});rsiChart.applyOptions({width:$('rsiChart').clientWidth});macdChart.applyOptions({width:$('macdChart').clientWidth})});
+if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+</script>
+</body></html>

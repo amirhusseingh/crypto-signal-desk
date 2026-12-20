@@ -1,0 +1,10 @@
+{
+  "name": "Crypto Signal Desk",
+  "short_name": "Crypto Desk",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0b1220",
+  "theme_color": "#101827",
+  "lang": "fa",
+  "dir": "rtl"
+}
